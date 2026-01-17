@@ -1,0 +1,38 @@
+[Unit]
+Description=NordVPN Auto Connect for Headless Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=yourusername
+
+
+# Define VPN connection parameters:
+# Insert your NordVPN access token below
+Environment="VPN_TOKEN=your_access_token"
+
+# Uncomment and set values if connecting by VPN group and country.
+Environment="VPN_GROUP=your_vpn_group"
+Environment="VPN_COUNTRY=your_vpn_country"
+
+# Alternatively, connect to a specific VPN server
+# Comment out group/country above if using this
+#Environment="VPN_SERVER=your_vpn_server"
+
+# Log in using token if not already logged in
+ExecStartPre=/bin/sh -c 'nordvpn account >/dev/null 2>&1 || nordvpn login --token "$VPN_TOKEN"'
+
+# VPN connection command, choose only one!
+ExecStart=/usr/bin/nordvpn connect --group $VPN_GROUP $VPN_COUNTRY
+#ExecStart=/usr/bin/nordvpn connect $VPN_SERVER
+
+# Logout on stop
+ExecStop=/usr/bin/nordvpn disconnect && /usr/bin/nordvpn logout --persist-token
+
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
